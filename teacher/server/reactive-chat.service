@@ -1,0 +1,39 @@
+# ============================================================
+# systemd サービスユニット例（常時稼働化）
+# ============================================================
+# このアプリは「授業当日にその場で起動する」のではなく、事前に
+# 常時稼働させておく前提です。以下の手順でサービス化してください。
+#
+# 1. このファイルの <実行ユーザー名> と <配置先の絶対パス> を、
+#    実際の環境に合わせて書き換える
+# 2. 依存パッケージ用の仮想環境を作る（例）:
+#      cd <配置先の絶対パス>/teacher/server
+#      python3 -m venv venv
+#      ./venv/bin/pip install -r requirements.txt
+# 3. このファイルを /etc/systemd/system/reactive-chat.service として配置する
+#      sudo cp reactive-chat.service /etc/systemd/system/reactive-chat.service
+# 4. 有効化・起動する
+#      sudo systemctl daemon-reload
+#      sudo systemctl enable --now reactive-chat.service
+# 5. 状態確認・ログ確認
+#      sudo systemctl status reactive-chat.service
+#      sudo journalctl -u reactive-chat.service -f
+#
+# 停止したいとき: sudo systemctl stop reactive-chat.service
+# コード更新後の反映: sudo systemctl restart reactive-chat.service
+# ============================================================
+
+[Unit]
+Description=Reactive Web App Taiken - Classroom Chat Server
+After=network.target
+
+[Service]
+Type=simple
+User=<実行ユーザー名>
+WorkingDirectory=<配置先の絶対パス>/teacher/server
+ExecStart=<配置先の絶対パス>/teacher/server/venv/bin/python app.py
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

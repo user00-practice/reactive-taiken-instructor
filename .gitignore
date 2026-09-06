@@ -1,0 +1,34 @@
+# 体験教材リポジトリの .gitignore ひな形。
+# 講師用リポジトリのルート（answer/・teacher/ と同じ階層）に置くと、
+# GitHub Actions の同期対象（answer/・teacher/ 以外）に含まれるため、
+# 受講者用リポジトリにも自動的に反映される。
+# 演習固有の生成ファイル（ログ・DBファイル・.envなど）があれば末尾に追記する。
+
+# --- Java / Maven ---
+target/
+*.class
+
+# --- Python ---
+__pycache__/
+*.pyc
+.venv/
+venv/
+*.egg-info/
+
+# --- IntelliJ IDEA ---
+.idea/
+*.iml
+out/
+
+# --- PyCharm ---
+# IntelliJ IDEA と同じ .idea/ を使うため上記でカバーされる
+
+# --- VS Code ---
+.vscode/
+
+# --- OS固有 ---
+.DS_Store
+Thumbs.db
+
+# --- 演習固有（体験ごとに追記する） ---
+# 例）実行時に自動生成されるログファイル・バックアップフォルダ・.env など

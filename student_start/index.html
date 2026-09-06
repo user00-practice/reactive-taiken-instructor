@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <title>リアクティブWebアプリ体験 - 教室チャット</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="app">
+
+    <!-- 参加前の画面 -->
+    <div id="join-screen">
+      <h1>教室チャットに参加する</h1>
+      <p>あなたの名前を入力してください。</p>
+      <label>
+        あなたの名前
+        <input id="user-name" type="text" placeholder="例: 田中太郎" />
+      </label>
+      <button id="join-button">参加する</button>
+      <p id="connection-status"></p>
+    </div>
+
+    <!-- 参加後のチャット画面（最初は非表示） -->
+    <div id="chat-screen" style="display:none;">
+      <div id="chat-header">
+        <h1>教室チャット</h1>
+        <div id="online-users">
+          <strong>オンライン中: </strong>
+          <span id="online-user-list">(まだ誰もいません)</span>
+        </div>
+      </div>
+
+      <div id="message-list">
+        <!-- ここにメッセージ・入退室通知がリアクティブに追加されていく -->
+      </div>
+
+      <form id="message-form">
+        <input id="message-input" type="text" placeholder="メッセージを入力..." autocomplete="off" />
+        <button type="submit">送信</button>
+      </form>
+    </div>
+
+  </div>
+
+  <!-- Socket.IO クライアントライブラリ（CDN） -->
+  <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
+  <script src="main.js"></script>
+</body>
+</html>
