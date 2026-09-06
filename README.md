@@ -34,7 +34,7 @@ GitHub Actions（.github/workflows/sync-to-student-repo.yml）
 教室当日にその場で起動するデモは行いません。
 
 - 外部公開URL: `https://telcation.f5.si/reactive-chat/`
-- Flaskアプリ自体は `127.0.0.1:5001` でのみ待ち受け、nginxのリバースプロキシ経由で公開する
+- Flaskアプリ自体は `127.0.0.1:5200` でのみ待ち受け、nginxのリバースプロキシ経由で公開する
   （設定例: [`teacher/server/nginx_reactive-chat.conf`](./teacher/server/nginx_reactive-chat.conf)）
 - 既存のnginxでWebSocket(wss)プロキシの実績があるため、設定は新規追加のみで済む想定
 - 常時稼働には systemd サービス化を推奨

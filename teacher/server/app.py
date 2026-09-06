@@ -11,7 +11,7 @@
 #
 # 公開URL・パスの前提:
 #   - 外部公開URL: https://telcation.f5.si/reactive-chat/
-#   - このFlaskアプリ自体は 127.0.0.1:5001 でのみ待ち受ける
+#   - このFlaskアプリ自体は 127.0.0.1:5200 でのみ待ち受ける
 #     （インターネットに直接晒さず、必ずnginx経由でアクセスさせる）
 #   - Socket.IOのパスも /reactive-chat/socket.io に合わせてある
 #     （nginx側のプロキシ設定は teacher/server/nginx_reactive-chat.conf 参照）
@@ -27,7 +27,7 @@ SOCKET_IO_PATH = f"{URL_PREFIX}/socket.io"
 
 # 内部で待ち受けるポート（nginxからのみアクセスされる想定）
 LISTEN_HOST = "127.0.0.1"
-LISTEN_PORT = 5001
+LISTEN_PORT = 5200
 
 app = Flask(__name__)
 app.config["SECRET_KEY"] = "taiken-reactive-app-demo"  # 体験用のため簡易設定

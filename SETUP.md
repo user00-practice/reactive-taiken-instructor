@@ -98,10 +98,68 @@ repository: YOUR_ACCOUNT/reactive-taiken-student # ← ここを書き換える
 
 このリポジトリのGitHub運用（受講者用コードの配布）とは別に、`teacher/server/app.py`（教室チャット
 サーバー本体）を **telcation.f5.si 上で授業前から常時稼働** させておく必要があります。
+以下は、ローカル（Windows PC）で作業しているこのリポジトリから、telcation.f5.siへ
+サーバーの実体を配置していく手順です。
 
-1. サーバーをtelcation.f5.siのホストに配置し、仮想環境を作って依存パッケージを入れる
+### 6-1. SSHでtelcation.f5.siに接続できることを確認する
+
+他のセルフホストサービスで運用実績があるとのことなので、SSH鍵は設定済みの前提です。
+PowerShellから接続できるか確認してください。
+
+```powershell
+ssh <ユーザー名>@telcation.f5.si
+```
+
+初回接続時はホスト鍵のフィンガープリント確認が出るので `yes` と答える。ログインできたら、
+いったん `exit` でローカルに戻ってよい。
+
+```bash
+exit
+```
+
+### 6-2. サーバー上に配置先ディレクトリを作る
+
+SSHで接続し、アプリを置くディレクトリを作成する（パスは以降の手順で使うので控えておく）。
+
+```powershell
+ssh <ユーザー名>@telcation.f5.si
+```
+
+```bash
+mkdir -p ~/apps/reactive-taiken/teacher/server
+exit
+```
+
+以降、このディレクトリ（例: `/home/<ユーザー名>/apps/reactive-taiken`）を
+`<配置先の絶対パス>` として読み替えてください。`~`はSSHの非対話コマンドや
+systemdユニットの中では展開されないことがあるため、`echo ~`等で絶対パスを
+確認しておくと安全です。
+
+### 6-3. teacher/server 一式をローカルからscpで転送する
+
+このリポジトリの `teacher/server/` フォルダの中身（`app.py`・`requirements.txt`・
+`nginx_reactive-chat.conf`・`reactive-chat.service`）を転送する。
+講師専用リポジトリ全体を転送する必要はない（answer/・teacher/の他ファイルまで
+サーバーに置く必要はないため）。
+
+```powershell
+cd C:\Users\keisuke\Documents\reactive-taiken-instructor
+scp -r .\teacher\server\* <ユーザー名>@telcation.f5.si:~/apps/reactive-taiken/teacher/server/
+```
+
+コードを更新した際は、このscpコマンドを再実行して上書きすればよい
+（systemdサービス自体は手順6-4で設定するので、転送後に
+`sudo systemctl restart reactive-chat.service` で反映する）。
+
+### 6-4. 以降はSSH接続した状態でサーバー上で作業する
+
+```powershell
+ssh <ユーザー名>@telcation.f5.si
+cd ~/apps/reactive-taiken/teacher/server
+```
+
+1. 仮想環境を作って依存パッケージを入れる
    ```bash
-   cd teacher/server
    python3 -m venv venv
    ./venv/bin/pip install -r requirements.txt
    ```
@@ -109,10 +167,11 @@ repository: YOUR_ACCOUNT/reactive-taiken-student # ← ここを書き換える
    ```bash
    ./venv/bin/python app.py
    ```
-   `内部待受: http://127.0.0.1:5001/reactive-chat` と表示されればOK（Ctrl+Cで停止）。
+   `内部待受: http://127.0.0.1:5200/reactive-chat` と表示されればOK（Ctrl+Cで停止）。
 3. 常時稼働のため、systemdサービス化する。手順は
    [`teacher/server/reactive-chat.service`](./teacher/server/reactive-chat.service) のコメントを参照
-   （`<実行ユーザー名>` と `<配置先の絶対パス>` を実環境に合わせて書き換える）。
+   （`<実行ユーザー名>` と `<配置先の絶対パス>` を、手順6-2で確認した実際のユーザー名・絶対パスに
+   書き換える）。
 4. nginxのリバースプロキシ設定を追加する。設定例は
    [`teacher/server/nginx_reactive-chat.conf`](./teacher/server/nginx_reactive-chat.conf) を参照。
    telcation.f5.siは他サービスで既にwssプロキシの実績があるとのことなので、既存の設定パターン
