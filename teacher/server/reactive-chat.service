@@ -29,9 +29,9 @@ After=network.target
 
 [Service]
 Type=simple
-User=<実行ユーザー名>
-WorkingDirectory=<配置先の絶対パス>/teacher/server
-ExecStart=<配置先の絶対パス>/teacher/server/venv/bin/python app.py
+User=appuser
+WorkingDirectory=~/apps/reactive-taiken/teacher/server
+ExecStart=~/apps/reactive-taiken/teacher/server/venv/bin/python app.py
 Restart=on-failure
 RestartSec=5
 
