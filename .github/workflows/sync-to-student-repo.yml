@@ -1,12 +1,11 @@
 name: 受講者用リポジトリへ自動同期
 
 # main ブランチに push されたときに実行する。
-# ただし answer/・teacher/ フォルダ「だけ」の変更では実行しない（無駄な同期を避けるため）。
+# ただし teacher/ フォルダ「だけ」の変更では実行しない（無駄な同期を避けるため）。
 on:
   push:
     branches: [main]
     paths-ignore:
-      - "answer/**"
       - "teacher/**"
       - "SETUP.md"
       - "README.md"
@@ -28,11 +27,11 @@ jobs:
       - name: 受講者用リポジトリをチェックアウト
         uses: actions/checkout@v4
         with:
-          repository: user00-practice/reactive-taiken-student
+          repository: YOUR_ACCOUNT/reactive-taiken-student # ← ここを書き換える
           token: ${{ secrets.STUDENT_REPO_TOKEN }}
           path: student-repo
 
-      # 3. answer/・teacher/ など講師専用ファイルを除いたコピーを build/ に作る
+      # 3. teacher/ など講師専用ファイルを除いたコピーを build/ に作る
       #    README.md / SETUP.md も講師向けの内容（除外フォルダの説明を含む）なので同期しない。
       #    代わりに STUDENT_README.md を README.md として配置する。
       - name: 講師専用フォルダを除外してコピー
@@ -42,7 +41,6 @@ jobs:
           rsync -a \
             --exclude='.git/' \
             --exclude='.github/' \
-            --exclude='answer/' \
             --exclude='teacher/' \
             --exclude='SETUP.md' \
             --exclude='README.md' \
@@ -53,7 +51,7 @@ jobs:
       # 4. 念のため、除外漏れがないかチェックする（安全対策の二重化）
       - name: 除外漏れがないことを確認
         run: |
-          LEAK=$(find build -iname '*answer*' -o -iname '*teacher*' || true)
+          LEAK=$(find build -iname '*teacher*' || true)
           if [ -n "$LEAK" ]; then
             echo "::error::講師専用ファイルが受講者側ビルドに残っています。ワークフローの除外設定を確認してください。"
             echo "$LEAK"

@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <title>リアクティブWebアプリ体験 - 教室チャット（HTTPポーリング版）</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="app">
+
+    <!-- 参加前の画面 -->
+    <div id="join-screen">
+      <h1>教室チャットに参加する（ポーリング版）</h1>
+      <p>あなたの名前を入力してください。</p>
+      <label>
+        あなたの名前
+        <input id="user-name" type="text" placeholder="例: 田中太郎" />
+      </label>
+      <button id="join-button">参加する</button>
+      <p id="connection-status"></p>
+    </div>
+
+    <!-- 参加後のチャット画面（最初は非表示） -->
+    <div id="chat-screen" style="display:none;">
+      <div id="chat-header">
+        <h1>教室チャット（ポーリング版）</h1>
+        <div id="online-users">
+          <strong>オンライン中: </strong>
+          <span id="online-user-list">(まだ誰もいません)</span>
+        </div>
+        <div id="poll-counter">
+          <strong>これまでのリクエスト送信回数: </strong>
+          <span id="poll-count">0</span>
+          <span class="poll-note">（1〜2秒おきに「新しいメッセージある？」と聞きに行っています）</span>
+        </div>
+      </div>
+
+      <div id="message-list">
+        <!-- ここにメッセージ・入退室通知が、ポーリングで取得できたタイミングで追加されていく -->
+      </div>
+
+      <form id="message-form">
+        <input id="message-input" type="text" placeholder="メッセージを入力..." autocomplete="off" />
+        <button type="submit">送信</button>
+      </form>
+    </div>
+
+  </div>
+
+  <script src="main.js"></script>
+</body>
+</html>

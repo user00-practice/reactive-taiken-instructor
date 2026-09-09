@@ -10,7 +10,7 @@
       │ main へ push
       ▼
 GitHub Actions
-      │ answer/ と teacher/ を除外
+      │ teacher/ を除外
       ▼
 受講者用リポジトリへ自動反映
 ```
@@ -86,18 +86,19 @@ repository: YOUR_ACCOUNT/reactive-taiken-student # ← ここを書き換える
 2. ワークフロー名をクリックして専用ページに移動し、右上の **Run workflow** ボタン
    （ブランチ選択つき）から手動実行する（`workflow_dispatch` 設定済みのため）。
    一覧ページ（「All workflows」）のままだとこのボタンは出てこないので注意。
-3. これで実行されれば、以降は通常どおり `answer/`・`teacher/` 以外のファイルを含むpushで
+3. これで実行されれば、以降は通常どおり `teacher/` 以外のファイルを含むpushで
    自動的にトリガーされるようになる（ワークフローファイルが既にブランチ上に存在するため）。
-4. 受講者用リポジトリを開き、演習用フォルダは反映されているのに `answer/`・`teacher/` が
+4. 受講者用リポジトリを開き、reactive_chat/・polling_chat/ は反映されているのに `teacher/` が
    **存在しないこと**、README.mdが受講者向けの内容（`STUDENT_README.md`の内容）になっていることを
    必ず目視で確認する。
 5. 実行ログに「Node.js 20 is deprecated ...」という warning が出ることがあるが、
    これはActionsランナー側の情報メッセージで同期の成否とは無関係。無視してよい。
 
-## 手順6：教室チャットサーバーをtelcation.f5.siで常時稼働させる
+## 手順6：教室チャットサーバー（2つ）をtelcation.f5.siで常時稼働させる
 
-このリポジトリのGitHub運用（受講者用コードの配布）とは別に、`teacher/server/app.py`（教室チャット
-サーバー本体）を **telcation.f5.si 上で授業前から常時稼働** させておく必要があります。
+このリポジトリのGitHub運用（受講者用コードの配布）とは別に、`teacher/server/reactive_app.py`
+（①WebSocket版）と `teacher/server/polling_app.py`（②ポーリング版）の**両方**を
+**telcation.f5.si 上で授業前から常時稼働** させておく必要があります。
 以下は、ローカル（Windows PC）で作業しているこのリポジトリから、telcation.f5.siへ
 サーバーの実体を配置していく手順です。
 
@@ -137,10 +138,10 @@ systemdユニットの中では展開されないことがあるため、`echo ~
 
 ### 6-3. teacher/server 一式をローカルからscpで転送する
 
-このリポジトリの `teacher/server/` フォルダの中身（`app.py`・`requirements.txt`・
-`nginx_reactive-chat.conf`・`reactive-chat.service`）を転送する。
-講師専用リポジトリ全体を転送する必要はない（answer/・teacher/の他ファイルまで
-サーバーに置く必要はないため）。
+このリポジトリの `teacher/server/` フォルダの中身一式
+（`reactive_app.py`・`polling_app.py`・`requirements.txt`・両方のnginx設定例・
+両方のsystemdユニット例）を転送する。講師専用リポジトリ全体を転送する必要はない
+（`teacher/`の他ファイルまでサーバーに置く必要はないため）。
 
 ```powershell
 cd C:\Users\keisuke\Documents\reactive-taiken-instructor
@@ -148,44 +149,53 @@ scp -r .\teacher\server\* <ユーザー名>@telcation.f5.si:~/apps/reactive-taik
 ```
 
 コードを更新した際は、このscpコマンドを再実行して上書きすればよい
-（systemdサービス自体は手順6-4で設定するので、転送後に
-`sudo systemctl restart reactive-chat.service` で反映する）。
+（systemdサービス自体は手順6-4で設定するので、転送後に該当サービスを
+`sudo systemctl restart` で反映する）。
 
-### 6-4. 以降はSSH接続した状態でサーバー上で作業する
+### 6-4. 以降はSSH接続した状態でサーバー上で作業する（両アプリ共通のvenvでよい）
 
 ```powershell
 ssh <ユーザー名>@telcation.f5.si
 cd ~/apps/reactive-taiken/teacher/server
 ```
 
-1. 仮想環境を作って依存パッケージを入れる
+1. 仮想環境を作って依存パッケージを入れる（`polling_app.py`はFlaskのみで動くが、
+   同じvenvを共有してよい）
    ```bash
    python3 -m venv venv
    ./venv/bin/pip install -r requirements.txt
    ```
-2. 動作確認のため、まず手動で一度起動してみる
+2. 動作確認のため、まず両方とも手動で一度起動してみる（別々のターミナル、または
+   `&`でバックグラウンド起動して確認後Ctrl+Cで停止）
    ```bash
-   ./venv/bin/python app.py
+   ./venv/bin/python reactive_app.py
    ```
-   `内部待受: http://127.0.0.1:5200/reactive-chat` と表示されればOK（Ctrl+Cで停止）。
-3. 常時稼働のため、systemdサービス化する。手順は
-   [`teacher/server/reactive-chat.service`](./teacher/server/reactive-chat.service) のコメントを参照
-   （`<実行ユーザー名>` と `<配置先の絶対パス>` を、手順6-2で確認した実際のユーザー名・絶対パスに
-   書き換える）。
-4. nginxのリバースプロキシ設定を追加する。設定例は
-   [`teacher/server/nginx_reactive-chat.conf`](./teacher/server/nginx_reactive-chat.conf) を参照。
-   telcation.f5.siは他サービスで既にwssプロキシの実績があるとのことなので、既存の設定パターン
+   `内部待受: http://127.0.0.1:5200/reactive-chat` と表示されればOK。
+   ```bash
+   ./venv/bin/python polling_app.py
+   ```
+   `内部待受: http://127.0.0.1:5201/polling-chat` と表示されればOK。
+3. 常時稼働のため、両方ともsystemdサービス化する。手順は
+   [`teacher/server/reactive-chat.service`](./teacher/server/reactive-chat.service) と
+   [`teacher/server/polling-chat.service`](./teacher/server/polling-chat.service) の
+   コメントを参照（`<実行ユーザー名>` と `<配置先の絶対パス>` を、手順6-2で確認した
+   実際のユーザー名・絶対パスに書き換える）。
+4. nginxのリバースプロキシ設定を両方とも追加する。設定例は
+   [`teacher/server/nginx_reactive-chat.conf`](./teacher/server/nginx_reactive-chat.conf)（①WebSocket・wss必要）と
+   [`teacher/server/nginx_polling-chat.conf`](./teacher/server/nginx_polling-chat.conf)（②通常のHTTPプロキシのみ）を参照。
+   telcation.f5.siは他サービスで既にwssプロキシの実績があるとのことなので、①は既存の設定パターン
    （Upgrade/Connectionヘッダの扱いなど）に合わせるのが安全。
    ```bash
    sudo nginx -t
    sudo systemctl reload nginx
    ```
-5. 外部から疎通確認する
+5. 外部から両方とも疎通確認する
    ```bash
    curl -I https://telcation.f5.si/reactive-chat/
+   curl -I https://telcation.f5.si/polling-chat/
    ```
-   `HTTP/1.1 200` が返ればOK。ブラウザで `student_start/index.html` を開き、実際に名前を入力して
-   参加できることも確認しておく。
+   どちらも `HTTP/1.1 200` が返ればOK。ブラウザで `reactive_chat/index.html` と
+   `polling_chat/index.html` の両方を開き、実際に名前を入力して参加できることも確認しておく。
 6. **授業前日〜当日朝には、必ずこの疎通確認を再度行う**（シナリオの事前準備チェックリスト参照）。
 
 ## トラブルシューティング
@@ -195,14 +205,16 @@ cd ~/apps/reactive-taiken/teacher/server
 | 初回コミット＆pushしたのにActionsが一切動かない | **既知の挙動**：ワークフローファイル自体を追加した最初のpushではトリガーされないことがある。Actionsタブでワークフロー名が表示されていることを確認し、上記手順5の手動実行（`workflow_dispatch`）で最初の1回をキックする |
 | `couldn't find remote ref refs/heads/main`（Checkout student repo の段階） | 受講者用リポジトリにコミットが1つもなく`main`ブランチが存在しない。何かファイルを1つ追加してコミットしてから再実行する |
 | Checkout student repo の段階で失敗（上記以外） | `STUDENT_REPO_TOKEN` が未設定、または権限不足。手順2・3を見直す |
-| 「除外漏れがないことを確認」で失敗 | `answer/`・`teacher/` 以外の場所に同名を含むファイルができている |
+| 「除外漏れがないことを確認」で失敗 | `teacher/` 以外の場所に「teacher」を含むファイルができている |
 | Actionsタブにワークフロー自体が表示されない／2回目以降のpushでも動かない | (a) `on: push: branches: [main]` と実際のデフォルトブランチ名が一致しているか確認する。(b) リポジトリの **Settings → Actions → General → Actions permissions** で「Disable actions」になっていないか確認する（Organizationのポリシーで制限されている場合がある） |
-| 反映されない（緑チェックだが変化なし） | `answer/`・`teacher/` だけを変更して push した可能性が高い（意図通り） |
+| 反映されない（緑チェックだが変化なし） | `teacher/` だけを変更して push した可能性が高い（意図通り） |
 | 受講者用リポジトリの不要ファイルが消えない／消えすぎる | `rsync --delete` によるミラーリングの仕様。受講者用リポジトリを手動編集しない運用にする |
 | `https://telcation.f5.si/reactive-chat/` にアクセスできない | サーバープロセスが落ちていないか `systemctl status reactive-chat.service` で確認。nginxの設定が反映されているか `nginx -t` → `systemctl reload nginx` を再実行 |
+| `https://telcation.f5.si/polling-chat/` にアクセスできない | 同様に `systemctl status polling-chat.service` を確認 |
 | ページは開けるがチャットが動かない（WebSocketが繋がらない） | ブラウザの開発者ツールでエラーを確認。nginx側のUpgrade/Connectionヘッダ設定（`nginx_reactive-chat.conf`参照）が反映されているか確認 |
+| ポーリング版でメッセージが送受信できない（CORSエラー） | `polling_app.py`の`add_cors_headers`が効いているか確認。ブラウザのConsoleに`CORS`関連のエラーが出ていないか確認 |
 
 ## 運用上の注意
 
 - 受講者用リポジトリは**手動で直接編集しない**（次回の同期で上書き・削除される）。
-- 模範解答は教材作成時点のもの。配布前に必ずご自身の環境で一度動作確認すること。
+- 両アプリとも教材作成時点のもの。配布前に必ずご自身の環境で一度動作確認すること。

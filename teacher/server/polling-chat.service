@@ -1,0 +1,27 @@
+# ============================================================
+# systemd サービスユニット例（ポーリング版・常時稼働化）
+# ============================================================
+# reactive-chat.service と同じ仮想環境（venv）を共有してよい。
+# <実行ユーザー名> と <配置先の絶対パス> を実環境に合わせて書き換え、
+# /etc/systemd/system/polling-chat.service として配置する。
+#
+#   sudo cp polling-chat.service /etc/systemd/system/polling-chat.service
+#   sudo systemctl daemon-reload
+#   sudo systemctl enable --now polling-chat.service
+#   sudo systemctl status polling-chat.service
+# ============================================================
+
+[Unit]
+Description=Reactive Web App Taiken - Polling Comparison Chat Server
+After=network.target
+
+[Service]
+Type=simple
+User=<実行ユーザー名>
+WorkingDirectory=<配置先の絶対パス>/teacher/server
+ExecStart=<配置先の絶対パス>/teacher/server/venv/bin/python polling_app.py
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
