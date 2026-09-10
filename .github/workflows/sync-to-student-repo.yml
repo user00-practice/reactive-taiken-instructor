@@ -27,7 +27,7 @@ jobs:
       - name: 受講者用リポジトリをチェックアウト
         uses: actions/checkout@v4
         with:
-          repository: YOUR_ACCOUNT/reactive-taiken-student # ← ここを書き換える
+          repository: user00-practice/reactive-taiken-student # ← ここを書き換える
           token: ${{ secrets.STUDENT_REPO_TOKEN }}
           path: student-repo
 
